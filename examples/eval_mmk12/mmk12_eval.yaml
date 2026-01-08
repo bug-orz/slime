@@ -1,0 +1,19 @@
+eval:
+  defaults:
+    # Inference parameters shared by all datasets
+    n_samples_per_eval_prompt: 4
+    temperature: 0.6
+    top_p: 0.95
+    max_response_len: 8192
+
+  datasets:
+    - name: mmk12
+      # Path to the converted JSONL file
+      path: /mnt/data/yyh/datasets/mmk12/MMK12-RL-test.jsonl
+      # Reward model type for math evaluation
+      rm_type: math
+      # Number of samples to generate per prompt
+      n_samples_per_eval_prompt: 4
+      # Optional: override default parameters for this dataset
+      # temperature: 0.7
+      # max_response_len: 16384
