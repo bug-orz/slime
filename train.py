@@ -73,10 +73,17 @@ def train(args):
         if args.use_critic:
             critic_train_handle = critic_model.async_train(rollout_id, rollout_data_ref)
             if rollout_id >= args.num_critic_only_steps:
-                ray.get(actor_model.async_train(rollout_id, rollout_data_ref))
+                actor_train_handles = actor_model.async_train(rollout_id, rollout_data_ref)
+                ray.get(actor_train_handles)
+                # Clear memory immediately after training to prevent OOM
+                actor_model.clear_memory()
             ray.get(critic_train_handle)
+            critic_model.clear_memory()
         else:
-            ray.get(actor_model.async_train(rollout_id, rollout_data_ref))
+            actor_train_handles = actor_model.async_train(rollout_id, rollout_data_ref)
+            ray.get(actor_train_handles)
+            # Clear memory immediately after training to prevent OOM
+            actor_model.clear_memory()
 
         if should_run_periodic_action(rollout_id, args.save_interval, num_rollout_per_epoch, args.num_rollout):
             if (not args.use_critic) or (rollout_id >= args.num_critic_only_steps):
