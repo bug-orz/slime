@@ -36,6 +36,9 @@ class FSDPArgs:
     gradient_checkpointing: bool = False
     fp16: bool = False
 
+    # Memory Management
+    clear_cache_before_backward: bool = False  # Clear CUDA cache before backward to reduce OOM risk
+
     # FSDP configuration
     fsdp_state_dict_cpu_offload: bool = True  # If True, offload full state dict to CPU during collection.
     fsdp_cpu_offload: bool = (

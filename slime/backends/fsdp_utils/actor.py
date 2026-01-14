@@ -756,7 +756,33 @@ class FSDPTrainRayActor(TrainRayActor):
 
         # Scale loss for gradient accumulation
         loss = loss * self.dp_size / self.args.global_batch_size
-        loss.backward()
+
+        # Clear CUDA cache before backward to reduce OOM risk
+        if hasattr(self.args, 'clear_cache_before_backward') and self.args.clear_cache_before_backward:
+            torch.cuda.empty_cache()
+
+        # Perform backward with OOM protection
+        try:
+            loss.backward()
+        except torch.OutOfMemoryError as e:
+            # Log detailed memory information on OOM
+            logger.error(f"[Rank {dist.get_rank()}] OOM during backward pass at step {self.global_step}")
+            print_memory("Before OOM cleanup", clear_before_print=False)
+
+            # Emergency cleanup
+            torch.cuda.empty_cache()
+            clear_memory(clear_host_memory=True)
+
+            # Log after cleanup
+            print_memory("After OOM cleanup", clear_before_print=False)
+
+            # Re-raise the error with additional context
+            raise RuntimeError(
+                f"GPU Out of Memory during backward pass. "
+                f"Consider reducing --max-tokens-per-gpu (current: {getattr(self.args, 'max_tokens_per_gpu', 'N/A')}) "
+                f"or --global-batch-size (current: {self.args.global_batch_size}). "
+                f"You can also try enabling --gradient-checkpointing or --fsdp-cpu-offload."
+            ) from e
 
         # Accumulate reported metrics (store tensors for later mean)
         for k, v in reported.items():
